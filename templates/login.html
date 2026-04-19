@@ -1,0 +1,89 @@
+{# templates/login.html — Admin login page (standalone, no base.html) #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login | {{ shop_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="login-page">
+  <div class="login-box">
+
+    {# Logo #}
+    <div class="login-logo">
+      <span class="brand-icon" style="width:44px;height:44px;font-size:1.3rem;border-radius:12px;background:var(--amber);display:flex;align-items:center;justify-content:center;">💻</span>
+      <span>{{ shop_name }}</span>
+    </div>
+
+    <h1>Admin Login</h1>
+    <p>Sign in to manage your products and settings.</p>
+
+    {# Flash messages #}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-zone" style="margin-bottom:18px;">
+          {% for cat, msg in messages %}
+            <div class="flash {{ cat }}">
+              <span class="icon">{% if cat == 'success' %}✅{% elif cat == 'error' %}❌{% else %}⚠️{% endif %}</span>
+              {{ msg }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {# Login Form #}
+    <form method="POST" action="{{ url_for('login') }}" autocomplete="off">
+
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input
+          type="text"
+          id="username"
+          name="username"
+          class="form-control"
+          placeholder="Enter admin username"
+          required
+          autofocus
+          autocomplete="username"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          class="form-control"
+          placeholder="Enter password"
+          required
+          autocomplete="current-password"
+        >
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" style="margin-top:8px;">
+        🔐 Sign In
+      </button>
+
+    </form>
+
+    {# Back to site #}
+    <div style="margin-top:24px;text-align:center;border-top:1px solid var(--border);padding-top:20px;">
+      <a href="{{ url_for('home') }}" style="color:var(--text-soft);font-size:.88rem;">
+        ← Back to website
+      </a>
+    </div>
+
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

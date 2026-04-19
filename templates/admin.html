@@ -1,0 +1,336 @@
+{# templates/admin.html — Protected Admin Panel #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel | {{ shop_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+{# ══ ADMIN HEADER ═════════════════════════════════════════════════════════ #}
+<header class="admin-header site-header">
+  <div class="container">
+    <div class="admin-topbar">
+      <div class="admin-topbar-left">
+        <a href="{{ url_for('home') }}" class="brand">
+          <span class="brand-icon">💻</span>
+          {{ shop_name }}
+        </a>
+        <span class="admin-badge">Admin</span>
+      </div>
+      <div class="admin-topbar-right">
+        <a href="{{ url_for('home') }}" class="btn btn-sm btn-outline" style="background:rgba(255,255,255,.1);color:white;border-color:rgba(255,255,255,.25);">
+          🌐 View Site
+        </a>
+        <a href="{{ url_for('logout') }}" class="btn btn-sm btn-danger">
+          🚪 Logout
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+
+{# ══ ADMIN BODY ═══════════════════════════════════════════════════════════ #}
+<div class="admin-body">
+  <div class="container">
+
+    {# Flash messages #}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-zone" style="margin-bottom:20px;">
+          {% for cat, msg in messages %}
+            <div class="flash {{ cat }}">
+              <span class="icon">{% if cat == 'success' %}✅{% elif cat == 'error' %}❌{% else %}⚠️{% endif %}</span>
+              {{ msg }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {# Page title #}
+    <div class="admin-hero">
+      <h1>
+        {% if edit_product %}
+          ✏️ Edit Product
+        {% else %}
+          📦 Product Manager
+        {% endif %}
+      </h1>
+      <p>
+        {% if edit_product %}
+          Editing: <strong>{{ edit_product.name }}</strong>
+        {% else %}
+          Add, edit, and delete products. Sync to Google Sheets via Apps Script.
+        {% endif %}
+      </p>
+    </div>
+
+    {# ══ MAIN LAYOUT: Form + Sidebar ══ #}
+    <div class="admin-layout">
+
+      {# ── LEFT: Add / Edit Product Form ── #}
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <h2>{% if edit_product %}Edit Product{% else %}Add New Product{% endif %}</h2>
+            {% if edit_product %}
+              <a href="{{ url_for('admin') }}" class="btn btn-sm btn-outline">✖ Cancel</a>
+            {% endif %}
+          </div>
+          <div class="card-body">
+            <form
+              method="POST"
+              action="{{ url_for('admin_save') }}"
+              enctype="multipart/form-data"
+              data-product-form
+            >
+              {# Hidden fields for edit mode #}
+              <input type="hidden" name="id" value="{{ edit_product.id if edit_product else '' }}">
+              <input type="hidden" name="existing_image" value="{{ edit_product.image if edit_product else '' }}">
+
+              {# Product Name #}
+              <div class="form-group">
+                <label for="name">Product Name <span style="color:var(--red)">*</span></label>
+                <input
+                  type="text"
+                  id="name"
+                  name="name"
+                  class="form-control"
+                  value="{{ edit_product.name if edit_product else '' }}"
+                  placeholder="e.g. HP Laptop Core i5"
+                  required
+                  maxlength="200"
+                >
+              </div>
+
+              {# Price + Category row #}
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="price">Price (₹) <span style="color:var(--red)">*</span></label>
+                  <input
+                    type="text"
+                    id="price"
+                    name="price"
+                    class="form-control"
+                    value="{{ edit_product.price if edit_product else '' }}"
+                    placeholder="e.g. 45000"
+                    required
+                    inputmode="decimal"
+                    data-price-input
+                  >
+                </div>
+                <div class="form-group">
+                  <label for="category">Category <span style="color:var(--red)">*</span></label>
+                  <select id="category" name="category" class="form-control" required>
+                    {% for cat in categories %}
+                      <option
+                        value="{{ cat }}"
+                        {% if edit_product and edit_product.category == cat %}selected{% endif %}
+                      >{{ cat }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+
+              {# Description #}
+              <div class="form-group">
+                <label for="description">Short Description</label>
+                <textarea
+                  id="description"
+                  name="description"
+                  class="form-control"
+                  placeholder="Briefly describe the product (shown on product card)"
+                  maxlength="500"
+                >{{ edit_product.description if edit_product and edit_product.description else '' }}</textarea>
+                <p class="form-hint">Optional. Max 500 characters.</p>
+              </div>
+
+              {# Image Upload #}
+              <div class="form-group">
+                <label>Product Image</label>
+                <div
+                  class="image-preview-wrap {% if edit_product and edit_product.image %}has-image{% endif %}"
+                  data-preview-wrap
+                  title="Click to select image"
+                >
+                  <img
+                    src="{{ edit_product.image if edit_product and edit_product.image else '' }}"
+                    alt="Product preview"
+                    class="preview-img"
+                    data-preview-img
+                    style="display:{% if edit_product and edit_product.image %}block{% else %}none{% endif %};"
+                  >
+                  <div
+                    class="preview-placeholder"
+                    data-placeholder
+                    style="display:{% if edit_product and edit_product.image %}none{% else %}flex{% endif %};"
+                  >
+                    <span class="icon">🖼️</span>
+                    <strong>Click to upload image</strong>
+                    <span>JPG or PNG, max 2 MB</span>
+                  </div>
+                </div>
+                <input
+                  type="file"
+                  name="image"
+                  accept=".jpg,.jpeg,.png"
+                  data-file-input
+                >
+                <p class="form-hint">
+                  Allowed: JPG, JPEG, PNG. Max size: 2 MB.
+                  {% if edit_product and edit_product.image %}Leave empty to keep current image.{% endif %}
+                </p>
+              </div>
+
+              {# Submit #}
+              <div class="form-actions-row">
+                <button type="submit" class="btn btn-primary">
+                  {% if edit_product %}💾 Update Product{% else %}➕ Add Product{% endif %}
+                </button>
+                {% if edit_product %}
+                  <a href="{{ url_for('admin') }}" class="btn btn-outline">Cancel</a>
+                {% endif %}
+              </div>
+
+            </form>
+          </div>
+        </div>
+      </div>
+
+      {# ── RIGHT: Google Sheets Sidebar ── #}
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <h2>🔗 Google Sheets Sync</h2>
+          </div>
+          <div class="card-body">
+            <p style="color:var(--text-soft);font-size:.9rem;margin-bottom:16px;">
+              Paste your Google Apps Script Web App URL to sync products with Google Sheets.
+              Leave blank to use local JSON storage only.
+            </p>
+            <form method="POST" action="{{ url_for('admin_integration') }}">
+              <div class="form-group">
+                <label for="apps_script_url">Apps Script URL</label>
+                <input
+                  type="url"
+                  id="apps_script_url"
+                  name="apps_script_url"
+                  class="form-control"
+                  value="{{ config.apps_script_url }}"
+                  placeholder="https://script.google.com/macros/s/.../exec"
+                >
+              </div>
+              <button type="submit" class="btn btn-outline" style="width:100%;">
+                💾 Save URL
+              </button>
+            </form>
+
+            <div class="sync-status {% if config.apps_script_url %}connected{% else %}local{% endif %}">
+              {% if config.apps_script_url %}
+                ✅ Google Sheets URL configured. Products will sync automatically.
+              {% else %}
+                ℹ️ Local mode. Products stored in <code>data/products.json</code>.
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        {# Stats card #}
+        <div class="card" style="margin-top:16px;">
+          <div class="card-body">
+            <h3 style="font-size:1rem;margin-bottom:12px;">📊 Quick Stats</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div style="background:var(--bg);border-radius:10px;padding:14px;text-align:center;">
+                <div style="font-size:1.8rem;font-weight:800;font-family:'Sora',sans-serif;color:var(--navy);">{{ products | length }}</div>
+                <div style="font-size:.8rem;color:var(--text-soft);margin-top:2px;">Total Products</div>
+              </div>
+              <div style="background:var(--bg);border-radius:10px;padding:14px;text-align:center;">
+                <div style="font-size:1.8rem;font-weight:800;font-family:'Sora',sans-serif;color:var(--navy);">{{ categories | length }}</div>
+                <div style="font-size:.8rem;color:var(--text-soft);margin-top:2px;">Categories</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>{# /admin-layout #}
+
+    {# ══ PRODUCT TABLE ════════════════════════════════════════════════════ #}
+    <div class="card admin-table-card">
+      <div class="card-header">
+        <h2>📋 All Products ({{ products | length }})</h2>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Image</th>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Description</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for product in products %}
+              <tr>
+                <td>
+                  <img
+                    src="{{ product.image }}"
+                    alt="{{ product.name }}"
+                    class="table-img"
+                    onerror="this.src='https://via.placeholder.com/60x46?text=?'"
+                  >
+                </td>
+                <td><strong>{{ product.name }}</strong></td>
+                <td>{{ product.category }}</td>
+                <td class="price-cell">₹{{ product.price }}</td>
+                <td style="color:var(--text-soft);font-size:.85rem;max-width:180px;">
+                  {% if product.description %}
+                    {{ product.description[:80] }}{% if product.description | length > 80 %}…{% endif %}
+                  {% else %}
+                    <em>—</em>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="actions-cell">
+                    <a
+                      href="{{ url_for('admin', edit=product.id) }}"
+                      class="btn btn-sm btn-outline"
+                    >✏️ Edit</a>
+                    <form
+                      method="POST"
+                      action="{{ url_for('admin_delete', product_id=product.id) }}"
+                      data-delete-form
+                      style="display:inline;"
+                    >
+                      <button type="submit" class="btn btn-sm btn-danger">🗑️ Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="6" style="text-align:center;padding:40px;color:var(--text-soft);">
+                  No products yet. Add your first product above.
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>{# /container #}
+</div>{# /admin-body #}
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

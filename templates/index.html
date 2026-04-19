@@ -1,0 +1,135 @@
+{# templates/index.html — Public homepage #}
+{% extends "base.html" %}
+
+{% block title %}{{ shop_name }} | Software & Hardware Solutions{% endblock %}
+
+{% block content %}
+
+{# ══ HERO ══════════════════════════════════════════════════════════════════ #}
+<section class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div class="hero-content">
+        <div class="hero-eyebrow">
+          <span>🏪</span> Owned by {{ owner_name }}
+        </div>
+        <h1 class="hero-title">
+          {{ shop_name }}<br>
+          <span class="accent">Solutions</span>
+        </h1>
+        <p class="hero-sub">{{ tagline }}. Browse products and order directly on WhatsApp — no cart, no checkout.</p>
+        <div class="hero-actions">
+          <a href="#products" class="btn btn-primary">🛍️ View Products</a>
+          <a href="https://wa.me/{{ whatsapp_number }}" target="_blank" rel="noopener" class="btn btn-secondary">
+            📱 WhatsApp Us
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <h3>Your Local Tech Partner</h3>
+        <p>CCTV installation, laptop repair, printer support, accessories, software setup, and hardware solutions — all under one roof.</p>
+        <div class="service-chips">
+          {% for cat in categories %}
+            <span class="service-chip">{{ cat }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══ CATEGORIES ════════════════════════════════════════════════════════════ #}
+<section class="categories-section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Browse by Category</h2>
+        <p>Simple enquiry. No cart, no checkout required.</p>
+      </div>
+    </div>
+    <div class="category-pills">
+      <a href="{{ url_for('home') }}#products"
+         class="pill {% if selected_category == 'All Products' %}active{% endif %}">
+        All Products
+      </a>
+      {% for cat in categories %}
+        <a href="{{ url_for('home', category=cat) }}#products"
+           class="pill {% if selected_category == cat %}active{% endif %}">
+          {{ cat }}
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ══ PRODUCTS ══════════════════════════════════════════════════════════════ #}
+<section class="products-section" id="products">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>
+          {% if selected_category != 'All Products' %}
+            {{ selected_category }}
+          {% else %}
+            All Products
+          {% endif %}
+        </h2>
+        <p>
+          {{ products | length }} product{% if products | length != 1 %}s{% endif %} found
+          — click "Buy on WhatsApp" to enquire instantly.
+        </p>
+      </div>
+    </div>
+
+    <div class="product-grid">
+      {% for product in products %}
+        <article class="product-card">
+          <div class="product-img-wrap">
+            <img
+              src="{{ product.image }}"
+              alt="{{ product.name }}"
+              class="product-img"
+              loading="lazy"
+              onerror="this.src='https://via.placeholder.com/400x300?text=No+Image'"
+            >
+          </div>
+          <div class="product-body">
+            <span class="product-category">📦 {{ product.category }}</span>
+            <h3 class="product-name">{{ product.name }}</h3>
+            {% if product.description %}
+              <p class="product-desc">{{ product.description }}</p>
+            {% endif %}
+            <p class="product-price">₹{{ product.price }}</p>
+            <div class="product-footer">
+              <a
+                class="btn btn-whatsapp"
+                href="https://wa.me/{{ whatsapp_number }}?text={{ ('Hello! I want to buy *' ~ product.name ~ '* — Price: ₹' ~ product.price ~ '. Please share availability and delivery details.')|urlencode }}"
+                target="_blank"
+                rel="noopener"
+              >
+                🛒 Buy on WhatsApp
+              </a>
+            </div>
+          </div>
+        </article>
+
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon">📭</div>
+          <h3>No products found</h3>
+          <p>
+            {% if selected_category != 'All Products' %}
+              No products in "{{ selected_category }}" category yet.
+              <a href="{{ url_for('home') }}">View all products →</a>
+            {% else %}
+              No products available right now. Check back soon!
+            {% endif %}
+          </p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}
